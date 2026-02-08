@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Infinity & Beyond ✨</title>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Plus+Jakarta+Sans:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --p1: #ffafcc; --p2: #ffc8dd; --p3: #ffb3c1; --p4: #fb6f92;
+            --white: rgba(255, 255, 255, 0.9);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            height: 100vh; width: 100vw;
+            display: flex; justify-content: center; align-items: center;
+            background: #fff;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            overflow: hidden;
+            perspective: 1500px;
+        }
+
+        /* DYNAMIC LIQUID MESH BACKGROUND */
+        #canvas-bg {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1;
+            filter: blur(80px);
+            opacity: 0.8;
+            transform: scale(1.1);
+        }
+
+        .blob {
+            position: absolute;
+            width: 500px; height: 500px;
+            border-radius: 50%;
+            background: var(--p1);
+            animation: move 20s infinite alternate;
+        }
+
+        @keyframes move {
+            from { transform: translate(-10%, -10%) rotate(0deg); }
+            to { transform: translate(100%, 100%) rotate(360deg); }
+        }
+
+        /* GLASS CARD */
+        .card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(30px) saturate(180%);
+            -webkit-backdrop-filter: blur(30px) saturate(180%);
+            border: 1.5px solid rgba(255, 255, 255, 0.5);
+            border-radius: 45px;
+            padding: 50px 30px;
+            text-align: center;
+            width: 90%; max-width: 440px;
+            z-index: 10;
+            box-shadow: 0 40px 100px rgba(0,0,0,0.05);
+            transition: transform 0.1s ease-out;
+            transform-style: preserve-3d;
+        }
+
+        .icon-box {
+            font-size: 110px;
+            margin-bottom: 20px;
+            display: block;
+            filter: drop-shadow(0 0 20px rgba(251, 111, 146, 0.4));
+            animation: heartFloat 3s ease-in-out infinite;
+        }
+
+        @keyframes heartFloat {
+            0%, 100% { transform: translateY(0) scale(1) rotate(0); }
+            50% { transform: translateY(-20px) scale(1.1) rotate(5deg); }
+        }
+
+        h1 {
+            font-family: 'Dancing Script', cursive;
+            color: #333;
+            font-size: 3rem;
+            margin-bottom: 40px;
+            line-height: 1.2;
+        }
+
+        /* BUTTONS */
+        .btn-wrap {
+            display: flex; justify-content: center; gap: 20px;
+            position: relative; height: 70px; align-items: center;
+        }
+
+        button {
+            padding: 16px 40px;
+            border: none;
+            border-radius: 22px;
+            font-weight: 700;
+            font-size: 1.1rem;
+            cursor: pointer;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        #btnYes {
+            background: #fb6f92;
+            color: white;
+            box-shadow: 0 15px 30px rgba(251, 111, 146, 0.3);
+            z-index: 2;
+        }
+
+        #btnYes:hover {
+            transform: scale(1.15) translateY(-5px);
+            box-shadow: 0 20px 40px rgba(251, 111, 146, 0.5);
+        }
+
+        #btnNo {
+            background: white;
+            color: #fb6f92;
+            border: 1px solid rgba(251, 111, 146, 0.2);
+            position: relative; /* Nanti diubah JS jadi fixed/absolute */
+            z-index: 1;
+            /* Transisi smooth buat lari */
+            transition: top 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275), 
+                        left 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        /* PARTICLES & TRAIL */
+        .cursor-trail {
+            position: fixed; width: 10px; height: 10px;
+            background: #fb6f92; border-radius: 50%;
+            pointer-events: none; z-index: 999;
+            opacity: 0.5;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="canvas-bg">
+        <div class="blob" style="top: -10%; left: -10%; background: #ffafcc;"></div>
+        <div class="blob" style="bottom: -10%; right: -10%; background: #bde0fe; animation-delay: -5s;"></div>
+        <div class="blob" style="top: 50%; left: 50%; background: #ffc8dd; animation-delay: -10s;"></div>
+    </div>
+
+    <div class="card" id="card">
+        <span class="icon-box" id="icon">💖</span>
+        <h1 id="text">Will you be my girlfriend?</h1>
+        <div class="btn-wrap">
+            <button id="btnYes" onclick="onYes()">YES!</button>
+            <button id="btnNo" onmouseover="moveNo()" onclick="moveNo()">No</button>
+        </div>
+    </div>
+
+    <script>
+        const card = document.getElementById('card');
+        const btnNo = document.getElementById('btnNo');
+        const icon = document.getElementById('icon');
+        const text = document.getElementById('text');
+
+        // 1. MOUSE PARALLAX HALUS
+        document.addEventListener('mousemove', (e) => {
+            const x = (window.innerWidth / 2 - e.pageX) / 45;
+            const y = (window.innerHeight / 2 - e.pageY) / 45;
+            card.style.transform = `rotateY(${x}deg) rotateX(${y}deg)`;
+            createTrail(e.pageX, e.pageY);
+        });
+
+        function createTrail(x, y) {
+            const t = document.createElement('div');
+            t.className = 'cursor-trail';
+            t.style.left = x + 'px'; t.style.top = y + 'px';
+            document.body.appendChild(t);
+            t.animate([{transform: 'scale(1)', opacity: 0.5}, {transform: 'scale(0)', opacity: 0}], 800)
+             .onfinish = () => t.remove();
+        }
+
+        // 2. THE ULTIMATE "NO" DODGE (SMOOTH SLIDE)
+        let isFirstMove = true;
+        function moveNo() {
+            if(isFirstMove) {
+                btnNo.style.position = 'fixed';
+                isFirstMove = false;
+            }
+
+            const padding = 80;
+            // Hitung posisi random tapi tetap di dalam layar
+            const newX = Math.random() * (window.innerWidth - btnNo.offsetWidth - (padding * 2)) + padding;
+            const newY = Math.random() * (window.innerHeight - btnNo.offsetHeight - (padding * 2)) + padding;
+
+            btnNo.style.left = `${newX}px`;
+            btnNo.style.top = `${newY}px`;
+            
+            // Efek icon kaget sebentar
+            icon.innerText = "😳";
+            setTimeout(() => { if(text.innerText.includes('Will')) icon.innerText = "💖"; }, 600);
+        }
+
+        // 3. SELEBRASI MODERN
+        function onYes() {
+            document.querySelector('.btn-wrap').style.display = 'none';
+            btnNo.style.display = 'none';
+            
+            icon.innerText = "🌸";
+            text.innerHTML = "Yeyyy now you are my girlfriend! ✨";
+            text.style.color = "#fb6f92";
+            
+            card.style.transform = "scale(1.1) rotate(0)";
+            card.style.background = "white";
+
+            // Efek Konfeti Bunga
+            for(let i=0; i<150; i++) {
+                setTimeout(() => {
+                    const p = document.createElement('div');
+                    p.innerHTML = ['🌸','💖','✨','🌷'][Math.floor(Math.random()*4)];
+                    p.style.position = 'fixed';
+                    p.style.left = '50vw'; p.style.top = '50vh';
+                    p.style.fontSize = Math.random() * 20 + 15 + 'px';
+                    p.style.zIndex = "100";
+                    document.body.appendChild(p);
+
+                    const angle = Math.random() * Math.PI * 2;
+                    const velocity = 5 + Math.random() * 10;
+                    const tx = Math.cos(angle) * window.innerWidth * 0.8;
+                    const ty = Math.sin(angle) * window.innerHeight * 0.8;
+
+                    p.animate([
+                        { transform: 'translate(-50%, -50%) scale(0) rotate(0deg)', opacity: 1 },
+                        { transform: `translate(${tx}px, ${ty}px) scale(1.5) rotate(${Math.random()*720}deg)`, opacity: 0 }
+                    ], { duration: 3000, easing: 'cubic-bezier(0.1, 1, 0.1, 1)' }).onfinish = () => p.remove();
+                }, i * 15);
+            }
+        }
+    </script>
+</body>
+</html>
